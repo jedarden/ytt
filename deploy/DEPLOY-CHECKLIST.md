@@ -15,6 +15,8 @@ cannot be done from inside a manifest.  The release path is: **bump `VERSION`
 
 ## Release SOP (each release)
 
+> **CI moved off iad-ci (2026-12-07).** iad-ci is retired (unschedulable since 2026-11-30, hard stop 2026-12-08 17:00 CT); nothing should depend on it. CI runs on Argo Workflows on **ardenone-cluster, namespace `ci`**: shared templates vendored under `declarative-config/k8s/ardenone-cluster/ci/` (upstream `argo-ci-templates`), triggers in `declarative-config/k8s/ardenone-cluster/argo-events/ci-generic-sensor.yml`, Forgejo push webhook to `https://webhooks-ardenone-cluster.ardenone.com/ci-push`; read-only status: `kubectl --server=http://traefik-ardenone-cluster:8001 -n ci get workflows`. Porting recipe: `declarative-config/docs/spot-exit/ci-skeleton.md`. ytt's `ytt-build` (test gate, Docker Hub + GHCR publish, anonymous-pull check) is **NEEDS-PORT on ardenone-cluster** (`declarative-config/docs/spot-exit/ci-move-list.md` row 20), tracked by `declarat-33d4f455`; until it lands, a release has no automated build. iad-ci names below describe the retired path, kept as the behaviour the port must preserve.
+
 ### 1. Bump the version in the release commit
 
 CI (`ytt-build` in iad-ci) fires on **every push to `main`** and fails the
@@ -63,11 +65,11 @@ pod starts:
    such in the log — real failures too, but not the visibility one — and
    nothing is retried into a pass.
 
-Watch: https://argo-ci.ardenone.com, or
+Watch (read-only; the old `argo-ci.ardenone.com` UI was iad-ci's and is retired):
 
 ```bash
-kubectl --server=http://traefik-iad-ci:8001 \
-  get workflows -n argo-workflows --sort-by=.metadata.creationTimestamp | tail -5
+kubectl --server=http://traefik-ardenone-cluster:8001 \
+  -n ci get workflows --sort-by=.metadata.creationTimestamp | tail -5
 ```
 
 Push credentials: the `docker-hub-registry` Secret (SealedSecret in
@@ -81,7 +83,7 @@ The workflow records what it verified on the Workflow object itself — podGC
 deletes the pods the moment they finish, but output parameters outlive them:
 
 ```bash
-kubectl --server=http://traefik-iad-ci:8001 get workflow <name> -n argo-workflows \
+kubectl --server=http://traefik-ardenone-cluster:8001 -n ci get workflow <name> \
   -o jsonpath='{range .outputs.parameters[*]}{.name}={.value}{"\n"}{end}'
 # tested-tag=ghcr.io/jedarden/ytt:<version>
 # tested-digest=sha256:<64 hex>
@@ -107,8 +109,8 @@ is the cluster's image and nothing anonymous depends on it.)
   Danger zone → **Change visibility** → **Public**. The image carries an
   `org.opencontainers.image.source` label pointing at the public
   `jedarden/ytt` repo, which is what links the package to it.
-- Then retry the failed `verify-ghcr-public` step in the Argo UI
-  (`https://argo-ci.ardenone.com`); everything before it already succeeded.
+- Then have an operator retry the failed `verify-ghcr-public` step (agents have no write path on
+  ardenone-cluster's `ci` lane; the old `argo-ci.ardenone.com` UI was iad-ci's); everything before it already succeeded.
 - Why a human: GitHub exposes no package-visibility endpoint that the fleet
   uses (armor's own `verify-push-ghcr` gives the same UI instruction), and the
   `gh` token on the coding box has no packages scope.

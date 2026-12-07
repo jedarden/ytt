@@ -49,6 +49,8 @@ values.
 
 ## What the CI actually does
 
+> **CI moved off iad-ci (2026-12-07).** iad-ci is retired (unschedulable since 2026-11-30, hard stop 2026-12-08 17:00 CT); nothing should depend on it. CI runs on Argo Workflows on **ardenone-cluster, namespace `ci`**: shared templates vendored under `declarative-config/k8s/ardenone-cluster/ci/` (upstream `argo-ci-templates`), triggers in `declarative-config/k8s/ardenone-cluster/argo-events/ci-generic-sensor.yml`, Forgejo push webhook to `https://webhooks-ardenone-cluster.ardenone.com/ci-push`; read-only status: `kubectl --server=http://traefik-ardenone-cluster:8001 -n ci get workflows`. Porting recipe: `declarative-config/docs/spot-exit/ci-skeleton.md`. ytt's `ytt-build` (test gate, Docker Hub + GHCR publish, anonymous-pull check) is **NEEDS-PORT on ardenone-cluster** (`declarative-config/docs/spot-exit/ci-move-list.md` row 20), tracked by `declarat-33d4f455`; until it lands, a release has no automated build. iad-ci names below describe the retired path, kept as the behaviour the port must preserve.
+
 The Forgejo webhook → `ytt-sensor` (argo-events, fires on every push to
 `main`) → `ytt-build` WorkflowTemplate (iad-ci):
 

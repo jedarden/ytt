@@ -37,6 +37,8 @@ either read-only or forbidden (§7).
 
 ### 1.1 Build the image
 
+> **CI moved off iad-ci (2026-12-07).** iad-ci is retired (unschedulable since 2026-11-30, hard stop 2026-12-08 17:00 CT); nothing should depend on it. CI runs on Argo Workflows on **ardenone-cluster, namespace `ci`**: shared templates vendored under `declarative-config/k8s/ardenone-cluster/ci/` (upstream `argo-ci-templates`), triggers in `declarative-config/k8s/ardenone-cluster/argo-events/ci-generic-sensor.yml`, Forgejo push webhook to `https://webhooks-ardenone-cluster.ardenone.com/ci-push`; read-only status: `kubectl --server=http://traefik-ardenone-cluster:8001 -n ci get workflows`. Porting recipe: `declarative-config/docs/spot-exit/ci-skeleton.md`. ytt's `ytt-build` (test gate, Docker Hub + GHCR publish, anonymous-pull check) is **NEEDS-PORT on ardenone-cluster** (`declarative-config/docs/spot-exit/ci-move-list.md` row 20), tracked by `declarat-33d4f455`; until it lands, a release has no automated build. iad-ci names below describe the retired path, kept as the behaviour the port must preserve.
+
 Covered by [DEPLOY-CHECKLIST.md](DEPLOY-CHECKLIST.md) §1–§3, condensed:
 
 1. Bump all six version-bearing files — `VERSION`, `pyproject.toml`,
@@ -52,8 +54,8 @@ Covered by [DEPLOY-CHECKLIST.md](DEPLOY-CHECKLIST.md) §1–§3, condensed:
    runs `pytest -m "not integration"` as a build gate, `ronaldraygun/ytt:<version>`
    is pushed to Docker Hub (the cluster's image), and the same image is copied
    to `ghcr.io/jedarden/ytt:<version>` (the public one).
-3. Watch the workflow (Argo UI at `https://argo-ci.ardenone.com`, or the
-   `kubectl get workflows` recipe in DEPLOY-CHECKLIST §2).  **Do not pin a tag
+3. Watch the workflow (`kubectl --server=http://traefik-ardenone-cluster:8001 -n ci get workflows`,
+   the recipe in DEPLOY-CHECKLIST §2).  **Do not pin a tag
    that has not finished building** — the pin step is what makes the cluster
    pull it.
 

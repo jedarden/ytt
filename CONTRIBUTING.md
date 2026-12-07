@@ -56,7 +56,8 @@ deployment.
 3. Run the unit suite (`pytest -m "not integration" -q`) — it must pass.
 4. Submit a pull request.
 
-The CI pipeline (Argo Workflows on `iad-ci`) runs the unit suite + builds the
+The CI pipeline (Argo Workflows; iad-ci is retired, the destination is ardenone-cluster's `ci` lane,
+where ytt's build is NEEDS-PORT — move-list row 20, `declarat-33d4f455`) runs the unit suite + builds the
 image on every push.  GitHub Actions are disabled fleet-wide.
 
 ## Code style
